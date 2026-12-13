@@ -236,3 +236,7 @@ docker run --rm \
   -v "/tmp/zaic_result:/result:rw" \
   zaic2026-datamate:freeze
 ```
+
+## 9. Giấy phép
+
+Mã nguồn trong kho lưu trữ phát hành theo giấy phép MIT, xem chi tiết tại [`LICENSE`](LICENSE). Các tài liệu thể lệ, câu hỏi thường gặp và thông báo trong thư mục `docs/competition/` thuộc bản quyền Ban Tổ chức Zalo AI Challenge.
