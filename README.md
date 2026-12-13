@@ -16,7 +16,27 @@ Mình không có giải ở vòng chung kết. Repo này giữ lại toàn bộ 
 | Private Test 1 (20/11/2026) | `56` trả lời (`48` `unanswerable`), `444` `abstain` | Chạy `31.60s` trên `500` câu (`14` doanh nghiệp) bằng đúng image Freeze |
 | Private Test 2 (27/11/2026) | `68` trả lời (`65` `unanswerable`), `432` `abstain` | Chạy `34.70s` trên `500` câu (`17` doanh nghiệp), tái lập byte-identical qua 2 lượt |
 
-## 1. Bài toán, dữ liệu và thước đo điểm số
+## 1. Giới thiệu Zalo AI Challenge 2026
+
+Zalo AI Challenge 2026 (ZAIC 2026) là cuộc thi trí tuệ nhân tạo do Zalo AI (VNG) tổ chức tại [challenge.zalo.ai](https://challenge.zalo.ai), diễn ra từ tháng 10 đến tháng 12 năm 2026 với chủ đề *"Advancing AI Agents for Real Life"*. Thay vì chỉ sinh văn bản hay hình ảnh đơn lẻ, mùa giải 2026 tập trung vào AI Agent giải quyết tác vụ thực tế qua công cụ, mã lệnh và dữ liệu thô tiếng Việt.
+
+Cuộc thi gồm hai bảng đấu độc lập:
+
+- Track 1 (LifeMate): xây dựng tác tử giọng nói tiếng Việt nghe yêu cầu hội thoại tự nhiên và gọi công cụ xử lý chuỗi thao tác trên ứng dụng, giới hạn mô hình 6 tỷ tham số.
+- Track 2 (DataMate, bảng đấu của repo này): xây dựng tác tử phân tích dữ liệu trả lời câu hỏi tiếng Việt trực tiếp trên sổ sách bảng tính và cơ sở dữ liệu (`.xlsx`, `.csv`, `.sqlite`), đồng thời tự từ chối khi dữ liệu không đủ căn cứ.
+
+| Thông tin cuộc thi | Quy định chính thức |
+| :--- | :--- |
+| Đơn vị tổ chức | Zalo AI (VNG) |
+| Quy mô đội thi | Cá nhân hoặc đội tối đa `5` thành viên (bao gồm đội trưởng), công dân Việt Nam (không gồm nhân sự VNG) |
+| Lịch trình chính | Public Test (`26/10` đến `16/11`, tối đa `5` lượt nộp/ngày/bảng), đóng băng Docker (`16/11`), Private Test 1 (`20/11` đến `23/11`), Private Test 2 (`27/11` đến `29/11`), công bố chung cuộc (`12/12/2026`) |
+| Ràng buộc DataMate | Tổng tham số mọi mô hình suy luận không quá `15` tỷ (tính tổng cả MoE và LoRA), chạy offline `--network none`, `/data` chỉ đọc, giấy phép mở chuẩn OSI |
+| Máy chấm vòng Private | `2x NVIDIA RTX 5090` (`64 GB` VRAM), `512 GB` RAM, giới hạn `6` giờ chạy, sai lệch tái lập tối đa `0.03` PA |
+| Giải thưởng mỗi bảng | Giải Nhất `90.412.000 VND` (tương đương `3.500 USD`), Giải Nhì `64.580.000 VND` (tương đương `2.500 USD`) |
+
+Toàn bộ văn bản thể lệ (tiếng Việt và tiếng Anh) cùng tài liệu câu hỏi thường gặp của BTC được lưu trong thư mục `docs/competition/`.
+
+## 2. Bài toán, dữ liệu và thước đo điểm số
 
 Đề bài yêu cầu xây dựng tác tử dữ liệu trả lời câu hỏi tiếng Việt trên sổ sách thô (`.xlsx`, `.csv`, `.sqlite`) của hộ kinh doanh và doanh nghiệp nhỏ tại Việt Nam. Mỗi bộ dữ liệu đi kèm bảng lịch âm dương (`calendar.csv`) và trường `as_of_date` là ngày hiện tại của từng câu hỏi, nên mọi cách nói tương đối như "tháng này", "tuần rồi" hay "từ đầu năm tới hôm nay" đều phải cắt theo mốc ngày đó.
 
@@ -37,7 +57,7 @@ Thể lệ tách rạch ròi hai dạng từ chối. Khi dữ liệu thật sự
 
 Khi gặp 7 lĩnh vực chưa từng xuất hiện trong tập Train, hệ thống buộc phải trả `abstain` ở hơn 85% câu hỏi của hai vòng Private Test.
 
-## 2. Kiến trúc hệ thống
+## 3. Kiến trúc hệ thống
 
 Bản chốt cuối (`production_pipeline_config()` trong [`pipeline.py`](src/zaic_2026_datamate/pipeline.py)) chạy hoàn toàn bằng tầng xử lý xác định trên In-Memory DuckDB, đặt `enable_slow_path=False`, `seed=42`, `temperature=0.0`.
 
@@ -80,7 +100,7 @@ Toàn bộ gói nguồn gồm 37 file Python (27.305 dòng), trong đó ba file 
 | Slow Path (thử nghiệm LLM) | [`slow_path.py`](src/zaic_2026_datamate/slow_path.py), [`llm_client.py`](src/zaic_2026_datamate/llm_client.py), [`selective_gate.py`](src/zaic_2026_datamate/selective_gate.py), [`prompt_generator.py`](src/zaic_2026_datamate/prompt_generator.py), [`provenance.py`](src/zaic_2026_datamate/provenance.py) | Gọi endpoint tương thích OpenAI cho `Qwen2.5-Coder`, kiểm tra nguồn gốc checkpoint và rà AST câu SQL trước khi thực thi. |
 | Chạy container và chấm điểm | [`container_runner.py`](src/zaic_2026_datamate/container_runner.py), [`evaluation.py`](src/zaic_2026_datamate/evaluation.py), [`submission.py`](src/zaic_2026_datamate/submission.py), [`engine.py`](src/zaic_2026_datamate/engine.py) | Tự động dò cấu trúc `/data` chỉ đọc, ghi file `submission.jsonl` cùng log từng câu hỏi vào `/result/logs/` và tính điểm PA theo luật chấm. |
 
-## 3. Xử lý dữ liệu bảng tính tiếng Việt
+## 4. Xử lý dữ liệu bảng tính tiếng Việt
 
 Sổ sách ghi tay chuyển sang Excel của tiểu thương Việt Nam có rất nhiều bẫy ở tầng định dạng vật lý. Nếu bỏ qua lớp làm sạch này và chạy SQL trực tiếp, câu trả lời dễ sai lệch nặng dù công thức đúng.
 
@@ -88,7 +108,7 @@ Sổ sách ghi tay chuyển sang Excel của tiểu thương Việt Nam có rấ
 
 Ở tầng truy vấn (`cleaner.py`, `semantic_contract.py`, `domain_ext.py`), hàm `ws_norm_sql` ép kiểu `VARCHAR`, cắt khoảng trắng đầu cuối, chuyển chữ thường và gom khoảng trắng thừa trước khi `JOIN` để không bị trượt khóa do dữ liệu gõ tay. Bộ lọc trạng thái đơn dò cả những tên cột biến thể (`tinh_trang_giao`, `trang_thai_dh`), loại đơn hủy và đơn có trả hàng (kể cả đơn chỉ trả một phần vẫn bỏ cả đơn theo rulebook). Với dữ liệu bán lẻ có nhiều đơn vị hoặc món kèm, hệ thống tự tách món chính và topping qua dấu ` + `, ghép sổ nợ với bảng trả góp, và quy đổi `Thùng`, `Lốc`, `Hộp`, `Lon` về đơn vị cơ bản dựa trên bảng quy đổi của từng cửa hàng.
 
-## 4. Diễn biến qua 36 lần nộp và hai vòng Private Test
+## 5. Diễn biến qua 36 lần nộp và hai vòng Private Test
 
 | Giai đoạn | Mốc / Bản nộp | Điểm Public / Ghi nhận | Thay đổi kỹ thuật chính |
 | :--- | :--- | :---: | :--- |
@@ -111,7 +131,7 @@ Sổ sách ghi tay chuyển sang Excel của tiểu thương Việt Nam có rấ
 
 *Ảnh chụp cổng nộp bài giai đoạn đầu (Sub #12 `v2.8` và Sub #13 `v3.0` tại mốc `0.13400`, trước đợt xóa hardcode và nâng điểm từ Mũi 8 đến Mũi 14).*
 
-## 5. Kiểm thử 3 tầng và đóng gói Docker offline
+## 6. Kiểm thử 3 tầng và đóng gói Docker offline
 
 Để sửa lỗi nhanh mà không làm gãy các nhóm câu hỏi cũ, mình tách kiểm thử thành ba tầng theo thời gian chạy:
 
@@ -137,7 +157,7 @@ BTC chấm vòng chung kết bằng cách chạy lại chính Docker image đã 
 
 Thông tin gói Freeze lưu tại [`artifacts/freeze-package/checksums.txt`](artifacts/freeze-package/checksums.txt).
 
-## 6. Năm bài học rút ra sau cuộc thi
+## 7. Năm bài học rút ra sau cuộc thi
 
 ### 1. Rẽ nhánh theo ID tập test làm mù hệ thống kiểm chứng
 Từ Sub #25 đến Sub #28, mình thêm nhiều nhánh xử lý riêng cho một số cửa hàng `dev_*` trên Public Test để kéo điểm nhanh. Cách làm đó che mất lỗi gốc của bộ phân tích chung. Sau khi điểm tụt xuống `0.60800` ở Sub #28, chạy kiểm toán lại `3.000` câu Train lộ ra `108` câu đang tính sai.
@@ -158,7 +178,7 @@ Trên 6 ngành đã có mặt trong tập Train, kiến trúc DuckDB xác địn
 
 Sang Private Test 1 và Private Test 2, BTC tung ra 7 lĩnh vực mới (tiệm bánh, shop online sàn TMĐT, tiệm hoa, sổ chi tiêu gia đình, trường học, chấm công/lương, nhà trọ) với tên bảng và cấu trúc cột khác hoàn toàn. Vì không còn mô hình sinh truy vấn dự phòng, hệ thống chỉ trả lời được `56/500` câu ở Private 1 và `68/500` câu ở Private 2 (chủ yếu là câu `unanswerable` và một vài câu doanh thu trên `pos.sqlite`). Cơ chế `abstain` cứu được điểm không bị âm, nhưng khóa luôn khả năng cạnh tranh thứ hạng. Nếu làm lại bài toán tương tự, tầng xác định chỉ nên lo chuẩn hóa bảng tính, thực thi SQL an toàn và kiểm tra đầu ra; phần hiểu schema lạ bắt buộc phải có mô hình sinh SQL tổng quát hóa đa lĩnh vực đi cùng.
 
-## 7. Cấu trúc thư mục
+## 8. Cấu trúc thư mục
 
 ```text
 .
@@ -185,7 +205,7 @@ Sang Private Test 1 và Private Test 2, BTC tung ra 7 lĩnh vực mới (tiệm 
 └── submission.jsonl         # File ket qua nop bai sinh boi pipeline / container
 ```
 
-## 8. Cài đặt và chạy lại cục bộ
+## 9. Cài đặt và chạy lại cục bộ
 
 Yêu cầu môi trường: Python `>= 3.14`, `uv` và Docker (nếu chạy kiểm thử container offline).
 
@@ -237,6 +257,6 @@ docker run --rm \
   zaic2026-datamate:freeze
 ```
 
-## 9. Giấy phép
+## 10. Giấy phép
 
 Mã nguồn trong kho lưu trữ phát hành theo giấy phép MIT, xem chi tiết tại [`LICENSE`](LICENSE). Các tài liệu thể lệ, câu hỏi thường gặp và thông báo trong thư mục `docs/competition/` thuộc bản quyền Ban Tổ chức Zalo AI Challenge.
