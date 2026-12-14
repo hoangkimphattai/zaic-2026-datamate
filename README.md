@@ -1,7 +1,3 @@
-<p align="center">
-  <img src="assets/AgentX-Avatar.png" alt="AgentX Avatar" width="120" />
-</p>
-
 # Zalo AI Challenge 2026: Track 2 DataMate
 
 Kho lưu trữ mã nguồn, kết quả thực nghiệm, cấu hình Docker offline và ghi chép kỹ thuật từ mùa giải Zalo AI Challenge 2026 (Track 2: DataMate, tháng 10 đến tháng 11 năm 2026).
